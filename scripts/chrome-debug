@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Launch a headless, debuggable Chrome on this (headless) host for attach-mode
+# browser automation. The chrome-devtools-cli daemon or MCP can then attach with
+# --browserUrl http://127.0.0.1:$PORT.
+#
+# Why this exists:
+#  - The Chrome sandbox cannot initialize in this environment, so --no-sandbox is
+#    required (verified: FATAL sandbox/credentials Permission denied otherwise).
+#  - Attach mode is how an interactive desktop workflow reaches this browser: the
+#    agent drives here, and you view the same session from your desktop over an
+#    SSH tunnel. See README "Browser tooling".
+#
+# Usage:
+#   scripts/chrome-debug [PORT] [URL]
+# Defaults: PORT=9222, URL=about:blank
+#
+# Then, from your desktop, forward the port and (optionally) point a desktop
+# Chrome at it, or let the agent attach:
+#   ssh -L 9222:127.0.0.1:9222 you@vm
+set -euo pipefail
+
+PORT="${1:-9222}"
+URL="${2:-about:blank}"
+PROFILE="${CHROME_DEBUG_PROFILE:-/tmp/opencode/chrome-debug-profile-$PORT}"
+CHROME_BIN="${CHROME_BIN:-/opt/google/chrome/chrome}"
+
+mkdir -p "$PROFILE"
+
+exec "$CHROME_BIN" \
+  --headless=new \
+  --no-sandbox \
+  --disable-gpu \
+  --remote-debugging-port="$PORT" \
+  --remote-debugging-address=127.0.0.1 \
+  --user-data-dir="$PROFILE" \
+  "$URL"

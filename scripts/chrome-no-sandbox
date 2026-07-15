@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Wrapper that injects --no-sandbox, because `chrome-devtools start --chromeArg`
+# (CLI daemon launch mode) drops all chromeArgs. Point the daemon here via
+# --executablePath. The Chrome sandbox cannot initialize in this environment.
+exec /opt/google/chrome/chrome --no-sandbox "$@"

@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Start (or restart) the chrome-devtools-cli background daemon in the mode you want.
+# The `chrome-devtools` command then drives the browser from the shell, and its
+# connection target is fixed when the daemon starts (so this script picks it).
+#
+# Two modes:
+#   launch  - daemon spawns its own headless Chrome on this host (default).
+#             Uses the chrome-no-sandbox wrapper via --executablePath because the
+#             daemon drops --chromeArg values, so --chromeArg=--no-sandbox alone
+#             does NOT work here (verified). Best for headless automation on the VM.
+#   attach  - daemon connects to an already-running Chrome via --browserUrl.
+#             Start that Chrome first with scripts/chrome-debug. Best for the
+#             interactive/desktop-over-SSH workflow.
+#
+# Usage:
+#   scripts/cdt-cli launch
+#   scripts/cdt-cli attach [http://127.0.0.1:9222]
+#
+# After it starts:
+#   chrome-devtools navigate_page --url "https://example.com"
+#   chrome-devtools take_snapshot
+#   chrome-devtools stop            # shut the daemon down
+set -euo pipefail
+
+MODE="${1:-launch}"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+WRAPPER="$HERE/chrome-no-sandbox"
+
+command -v chrome-devtools >/dev/null 2>&1 || {
+  echo "chrome-devtools CLI not found. Install with: npm i -g chrome-devtools-mcp@latest" >&2
+  exit 1
+}
+
+chrome-devtools stop >/dev/null 2>&1 || true
+
+case "$MODE" in
+  launch)
+    exec chrome-devtools start \
+      --headless \
+      --isolated \
+      --no-usage-statistics \
+      --executablePath "$WRAPPER"
+    ;;
+  attach)
+    URL="${2:-http://127.0.0.1:9222}"
+    exec chrome-devtools start \
+      --no-usage-statistics \
+      --browserUrl "$URL"
+    ;;
+  *)
+    echo "Unknown mode: $MODE (use 'launch' or 'attach')" >&2
+    exit 2
+    ;;
+esac
